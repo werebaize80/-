@@ -22,7 +22,7 @@
         
         .main-wrapper { 
             max-width: 700px; 
-            margin: 50px auto; /* 上下に余白を持たせる */
+            margin: 50px auto; 
             position: relative; 
         }
 
@@ -120,12 +120,11 @@
             font-weight: bold; 
         }
 
-        /* テンキーの配置を「右辺の下側」に修正 */
         #numpad {
             position: absolute; 
-            bottom: 0;      /* 枠組みの下端に揃える */
-            left: 100%;    /* 枠組みの右外側に配置 */
-            margin-left: 20px; /* 枠組みとの間に隙間を作る */
+            bottom: 0;      
+            left: 100%;    
+            margin-left: 20px; 
             background: var(--rock-dark); 
             padding: 15px; 
             border-radius: 12px;
@@ -146,7 +145,6 @@
         .num-btn.clear { background: #e53e3e; color: white; }
         .num-btn.close { background: #718096; color: white; }
 
-        /* 画面幅が狭い場合の調整（テンキーを下に逃がす） */
         @media (max-width: 1000px) {
             #numpad {
                 position: fixed;
@@ -200,9 +198,16 @@
     const numpad = document.getElementById('numpad');
     let currentActiveInput = null;
 
-    function validateAndCalculate(input, row) {
+    // ★修正：IME（全角入力）の確定待ちを考慮したバリデーション
+    function validateAndCalculate(e, row) {
+        // IMEで変換中（確定前）なら処理を中断
+        if (e.isComposing) return;
+
+        const input = e.target;
+        // 全角数字を半角に変換し、数字以外を除去
         let val = input.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
         input.value = val.replace(/[^0-9]/g, '');
+        
         updateRatio(row);
     }
 
@@ -266,7 +271,8 @@
         } else {
             currentActiveInput.value += char;
         }
-        currentActiveInput.dispatchEvent(new Event('input'));
+        // マウス入力時は isComposing が発生しないのでそのまま実行
+        currentActiveInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function addRow() {
@@ -283,7 +289,10 @@
         const inputs = row.querySelectorAll('input');
         inputs.forEach(input => {
             input.addEventListener('focus', () => openNumpad(input));
-            input.addEventListener('input', () => validateAndCalculate(input, row));
+            
+            // 入力中と、IME確定時の両方のタイミングでチェックを走らせる
+            input.addEventListener('input', (e) => validateAndCalculate(e, row));
+            input.addEventListener('compositionend', (e) => validateAndCalculate(e, row));
         });
 
         container.appendChild(row);
