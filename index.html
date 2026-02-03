@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ギルド輸送比較</title>
+    <style>
+        :root {
+            --banner-blue: #627a9a;   
+            --sky-blue: #7daadd;      
+            --grass-green: #949c7e;   
+            --bg-light-blue: #f0f7ff; 
+            --rock-dark: #34495e;     
+        }
+
+        body { 
+            font-family: 'Helvetica Neue', Arial, sans-serif; 
+            padding: 20px; 
+            background-color: var(--bg-light-blue); 
+            color: #333; 
+        }
+        
+        .main-wrapper { 
+            max-width: 700px; 
+            margin: 50px auto; /* 上下に余白を持たせる */
+            position: relative; 
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 25px rgba(98, 122, 154, 0.15); 
+            width: 100%;
+            box-sizing: border-box;
+            border-top: 6px solid var(--banner-blue);
+        }
+        
+        h1 { 
+            font-size: 1.6rem; 
+            text-align: center; 
+            margin-bottom: 25px; 
+            color: var(--banner-blue); 
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+        
+        .header-row { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 10px; 
+            padding-left: 35px; 
+            font-weight: bold; 
+            color: var(--banner-blue); 
+            font-size: 0.85rem; 
+        }
+        .header-item { width: 120px; text-align: center; }
+        .header-ratio { flex-grow: 1; text-align: right; padding-right: 10px; }
+
+        .row { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            margin-bottom: 12px; 
+            padding: 10px; 
+            border-radius: 8px; 
+            border: 1px solid #e1e8ed;
+            background: #fff;
+            transition: all 0.3s ease; 
+        }
+        
+        .row.highest { 
+            background-color: #f1f8e9; 
+            border: 2px solid var(--grass-green); 
+            transform: scale(1.02);
+            box-shadow: 0 4px 10px rgba(148, 156, 126, 0.2);
+        }
+
+        .best-mark { 
+            width: 25px; 
+            color: var(--grass-green); 
+            font-size: 1.4rem; 
+            font-weight: bold; 
+            text-align: center; 
+        }
+        
+        input { 
+            width: 120px; 
+            padding: 12px; 
+            border: 1px solid #ced4da; 
+            border-radius: 6px; 
+            font-size: 1.1rem; 
+            text-align: right; 
+        }
+        input:focus { 
+            border-color: var(--sky-blue); 
+            outline: none; 
+            background-color: #f9fcff; 
+        }
+        
+        .colon { font-weight: bold; color: #cbd5e0; }
+        .ratio-result { 
+            font-weight: bold; 
+            color: var(--banner-blue); 
+            flex-grow: 1; 
+            text-align: right; 
+            font-family: 'Courier New', monospace; 
+            font-size: 1.2rem; 
+        }
+        
+        .controls { text-align: center; margin-top: 30px; }
+        .add-btn { 
+            background-color: var(--sky-blue); 
+            color: white; 
+            border: none; 
+            padding: 12px 30px; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            font-size: 1rem; 
+            font-weight: bold; 
+        }
+
+        /* テンキーの配置を「右辺の下側」に修正 */
+        #numpad {
+            position: absolute; 
+            bottom: 0;      /* 枠組みの下端に揃える */
+            left: 100%;    /* 枠組みの右外側に配置 */
+            margin-left: 20px; /* 枠組みとの間に隙間を作る */
+            background: var(--rock-dark); 
+            padding: 15px; 
+            border-radius: 12px;
+            display: grid; 
+            grid-template-columns: repeat(3, 70px); 
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); 
+            visibility: hidden; 
+            z-index: 1000;
+        }
+        #numpad.active { visibility: visible; }
+        
+        .num-btn {
+            height: 60px; border: none; border-radius: 8px; background: #f8fafc;
+            font-size: 1.5rem; font-weight: bold; cursor: pointer; color: var(--rock-dark);
+        }
+        .num-btn:active { background: #cbd5e0; }
+        .num-btn.clear { background: #e53e3e; color: white; }
+        .num-btn.close { background: #718096; color: white; }
+
+        /* 画面幅が狭い場合の調整（テンキーを下に逃がす） */
+        @media (max-width: 1000px) {
+            #numpad {
+                position: fixed;
+                left: auto;
+                right: 20px;
+                bottom: 20px;
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="container">
+        <h1>ギルド輸送比較</h1>
+        
+        <div class="header-row">
+            <div style="width: 25px;"></div>
+            <div class="header-item">輸送価格</div>
+            <div style="width: 10px;"></div>
+            <div class="header-item">購入価格</div>
+            <div class="header-ratio">比率 (1 : n)</div>
+        </div>
+
+        <div id="row-container"></div>
+
+        <div class="controls">
+            <button class="add-btn" onclick="addRow()">+ 行を追加</button>
+        </div>
+    </div>
+
+    <div id="numpad">
+        <button class="num-btn" onclick="pressNum('7')">7</button>
+        <button class="num-btn" onclick="pressNum('8')">8</button>
+        <button class="num-btn" onclick="pressNum('9')">9</button>
+        <button class="num-btn" onclick="pressNum('4')">4</button>
+        <button class="num-btn" onclick="pressNum('5')">5</button>
+        <button class="num-btn" onclick="pressNum('6')">6</button>
+        <button class="num-btn" onclick="pressNum('1')">1</button>
+        <button class="num-btn" onclick="pressNum('2')">2</button>
+        <button class="num-btn" onclick="pressNum('3')">3</button>
+        <button class="num-btn clear" onclick="pressNum('C')">C</button>
+        <button class="num-btn" onclick="pressNum('0')">0</button>
+        <button class="num-btn close" onclick="closeNumpad()">閉</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('row-container');
+    const numpad = document.getElementById('numpad');
+    let currentActiveInput = null;
+
+    function validateAndCalculate(input, row) {
+        let val = input.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+        input.value = val.replace(/[^0-9]/g, '');
+        updateRatio(row);
+    }
+
+    function compareAllRows() {
+        const rows = document.querySelectorAll('.row');
+        let minRatio = Infinity;
+
+        rows.forEach(row => {
+            row.querySelector('.best-mark').textContent = '';
+            row.classList.remove('highest');
+        });
+
+        rows.forEach(row => {
+            const v1 = parseFloat(row.querySelector('.num1').value);
+            const v2 = parseFloat(row.querySelector('.num2').value);
+            if (v1 > 0 && v2 > 0) {
+                const ratio = v2 / v1;
+                if (ratio < minRatio) minRatio = ratio;
+            }
+        });
+
+        if (minRatio !== Infinity) {
+            rows.forEach(row => {
+                const v1 = parseFloat(row.querySelector('.num1').value);
+                const v2 = parseFloat(row.querySelector('.num2').value);
+                if (v1 > 0 && v2 > 0 && (v2 / v1) === minRatio) {
+                    row.querySelector('.best-mark').textContent = '●';
+                    row.classList.add('highest');
+                }
+            });
+        }
+    }
+
+    function updateRatio(row) {
+        const val1 = parseFloat(row.querySelector('.num1').value) || 0;
+        const val2 = parseFloat(row.querySelector('.num2').value) || 0;
+        const display = row.querySelector('.ratio-result');
+
+        if (val1 > 0 && val2 > 0) {
+            display.textContent = `1 : ${(val2 / val1).toFixed(2)}`;
+        } else {
+            display.textContent = "- : -";
+        }
+        compareAllRows();
+    }
+
+    function openNumpad(input) {
+        currentActiveInput = input;
+        numpad.classList.add('active');
+    }
+
+    function closeNumpad() {
+        numpad.classList.remove('active');
+        currentActiveInput = null;
+    }
+
+    function pressNum(char) {
+        if (!currentActiveInput) return;
+        if (char === 'C') {
+            currentActiveInput.value = '';
+        } else {
+            currentActiveInput.value += char;
+        }
+        currentActiveInput.dispatchEvent(new Event('input'));
+    }
+
+    function addRow() {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+            <div class="best-mark"></div>
+            <input type="text" class="num1" inputmode="numeric" placeholder="0">
+            <span class="colon">:</span>
+            <input type="text" class="num2" inputmode="numeric" placeholder="0">
+            <div class="ratio-result">- : -</div>
+        `;
+
+        const inputs = row.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => openNumpad(input));
+            input.addEventListener('input', () => validateAndCalculate(input, row));
+        });
+
+        container.appendChild(row);
+    }
+
+    for (let i = 0; i < 3; i++) addRow();
+
+    document.addEventListener('mousedown', (e) => {
+        if (!numpad.contains(e.target) && e.target.tagName !== 'INPUT') {
+            closeNumpad();
+        }
+    });
+</script>
+
+</body>
+</html>
